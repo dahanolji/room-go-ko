@@ -1,0 +1,639 @@
+방탈출 웹게임:escape_room.html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>젭 방탈출 - 할머니의 칠순 잔치를 도와라!</title>
+    <style>
+        :root {
+            --primary-color: #2b6cb0;
+            --accent-color: #e53e3e;
+            --success-color: #38a169;
+            --bg-color: #f7fafc;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            background-color: var(--bg-color);
+            color: #2d3748;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-container {
+            max-width: 700px;
+            width: 100%;
+            background: var(--card-bg);
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            padding: 25px;
+            box-sizing: border-box;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        /* 흔들림 효과 (오답일 때) */
+        .shake {
+            animation: shake-animation 0.5s ease-in-out;
+        }
+
+        @keyframes shake-animation {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 3px double #cbd5e0;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            color: #2c5282;
+            margin: 0 0 10px 0;
+            font-size: 22px;
+        }
+
+        /* 상태 창 (생명 및 진행도) */
+        .status-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #edf2f7;
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .lives-box {
+            font-size: 20px;
+            letter-spacing: 2px;
+        }
+
+        .progress-text {
+            font-weight: bold;
+            color: #4a5568;
+            font-size: 14px;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            background-color: #e2e8f0;
+            border-radius: 10px;
+            height: 8px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .scenario-box {
+            background: #fffaf0;
+            border-left: 5px solid #dd6b20;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 0 8px 8px 0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .data-box {
+            background: #ebf8ff;
+            border: 1px dashed #bee3f8;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .question-card {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 15px;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+            margin: 12px 0 0 0;
+        }
+
+        .option-item {
+            background: white;
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 1px solid #edf2f7;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .option-item:hover {
+            background: #edf2f7;
+        }
+
+        .option-item.selected {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 15px;
+            box-sizing: border-box;
+            margin-top: 10px;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-submit:hover {
+            background: #2b6cb0;
+        }
+
+        .feedback {
+            margin-top: 12px;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            display: none;
+            font-size: 14px;
+        }
+
+        .feedback.correct {
+            background: #c6f6d5;
+            color: #22543d;
+            display: block;
+        }
+
+        .feedback.wrong {
+            background: #fed7d7;
+            color: #742a2a;
+            display: block;
+        }
+
+        /* 📚 학습 어휘 수집 현황판 */
+        .vocab-panel {
+            margin-top: 25px;
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        .vocab-panel-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #4a5568;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .vocab-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        @media (max-width: 480px) {
+            .vocab-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .vocab-badge {
+            background: #edf2f7;
+            border: 1px dashed #cbd5e0;
+            color: #a0aec0;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            text-align: center;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .vocab-badge.unlocked {
+            background: #ebf8ff;
+            border: 1px solid #90cdf4;
+            color: #2b6cb0;
+            box-shadow: 0 2px 4px rgba(66, 153, 225, 0.15);
+            animation: pop 0.4s ease-out;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .ending-screen, .gameover-screen {
+            text-align: center;
+            padding: 30px 10px;
+        }
+
+        .ending-screen h2 { color: var(--success-color); }
+        .gameover-screen h2 { color: var(--accent-color); }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="game-card">
+    <div class="header">
+        <h1>👵 할머니의 칠순 잔치를 도와라! 🎂</h1>
+        <div id="location-tag" style="font-weight: bold; color: #718096; font-size: 14px;">📍 장소: 할머니 댁 거실</div>
+    </div>
+
+    <!-- 상태 패널 (하트와 단계) -->
+    <div class="status-panel">
+        <div class="lives-box" id="lives-display">❤️❤️❤️❤️❤️</div>
+        <div class="progress-text" id="progress-step-text">1단계 / 5단계</div>
+    </div>
+
+    <!-- 진행바 -->
+    <div class="progress-bar-container">
+        <div class="progress-bar-fill" id="progress-bar"></div>
+    </div>
+
+    <!-- 본 게임 영역 -->
+    <div id="game-content"></div>
+
+    <!-- 📚 학습 어휘 사전 수집판 -->
+    <div class="vocab-panel">
+        <div class="vocab-panel-title">
+            <span>📚 수집한 학습 어휘 사전</span>
+            <span id="vocab-counter" style="color: var(--primary-color);">0 / 11개</span>
+        </div>
+        <div class="vocab-grid" id="vocab-grid"></div>
+    </div>
+</div>
+
+<script>
+// 어휘 사전 데이터베이스
+const vocabularyDB = {
+    "댁": { desc: "남의 집이나 가정의 높임말", unlocked: false },
+    "별고": { desc: "특별한 사고나 탈", unlocked: false },
+    "평안": { desc: "걱정이나 탈이 없음", unlocked: false },
+    "가없는": { desc: "끝이 없는 (가없다)", unlocked: false },
+    "고희연": { desc: "일흔 살 생일잔치", unlocked: false },
+    "그믐": { desc: "음력 마지막 날", unlocked: false },
+    "막역지우": { desc: "허물없이 친한 친구", unlocked: false },
+    "무탈하게": { desc: "탈이 없이 평온하게", unlocked: false },
+    "무료하다": { desc: "지루하고 심심하다", unlocked: false },
+    "금일": { desc: "오늘", unlocked: false },
+    "사흘": { desc: "세 날 (3일)", unlocked: false }
+};
+
+const stages = [
+    {
+        id: 1,
+        location: "할머니 댁 거실",
+        scenario: "할머니 댁에 할머니는 안 계시고 탁자 위에 편지가 한 통 놓여 있어. 삼촌이 쓰신 초대 편지를 할머니께서 친구분들께 보내려고 하셨던 게 기억나! 편지 속 단어를 해석해서 내용을 확인해 보자.",
+        data: "💌 [편지 내용]<br>\"요즘 날씨가 변덕스러운데, '댁'에 '별고' 없으신지요? 두루 '평안'하시길 바랍니다.\"",
+        type: "choice",
+        question: "[문제 1] 편지 내용에 나온 단어에 대한 해석으로 적절하지 않은 것은?",
+        options: [
+            "① '댁'은 남의 집이나 가정을 높여 이르는 말이야.",
+            "② '별고'라는 사람이 있는지 안부를 물어보고 있으시구나.",
+            "③ '평안'하라는 말은 걱정이나 탈이 없고, 무사하다는 의미지."
+        ],
+        answer: 1,
+        unlocks: ["댁", "별고", "평안"], // 맞추면 즉시 해금되는 어휘
+        nextSub: {
+            data: "💌 [지워진 편지 이어 읽기]<br>\"저희를 낳아주시고 '가없는' 사랑으로 키워주신 어머님의 일흔 살이 되는 해에 베푸는 생일잔치입니다. 이에 저희 집에서 조촐하게 '000'을 하려고 합니다.\"",
+            type: "short",
+            question: "[문제 2] 앗.. 편지가 지워졌어! 할머니가 '일흔 살이 되는 해에 베푸는 생일잔치'를 빈칸에 들어갈 알맞은 학습 어휘로 적으시오.",
+            answer: "고희연",
+            unlocks: ["가없는", "고희연"]
+        }
+    },
+    {
+        id: 2,
+        location: "할머니 방 (다이어리)",
+        scenario: "할머니의 초대 편지에 고희연 일자가 정확히 적혀있지 않아! 큰일이네... 할머니의 다이어리를 찾아서 정확한 날짜 힌트를 얻어보자.",
+        data: "📅 [다이어리 기록]<br>\"고희연: 다음 달 '그믐'\" (※ 현재 이번 달은 5월입니다.)",
+        type: "choice",
+        question: "[문제 1] '그믐'의 사전적 의미는 '음력으로 그달의 마지막 날'이다. 이 명제는 맞을까요 틀릴까요?",
+        options: ["① O (그달의 마지막 날)", "② X (그달의 보름)"],
+        answer: 0,
+        unlocks: ["그믐"],
+        nextSub: {
+            data: "📅 [날짜 계산하기]<br>이번 달이 5월이니 다음 달은 6월이야! '그믐'의 뜻을 고려해 음력 달력을 기준으로 날짜를 맞춰보자.",
+            type: "short",
+            question: "[문제 2] 할머니의 고희연 날짜를 숫자로만 정확하게 적어보자. (예시: 6월 30일 -> '6월 30일' 그대로 입력)",
+            answer: "6월 30일",
+            unlocks: []
+        }
+    },
+    {
+        id: 3,
+        location: "할머니 방 (메모)",
+        scenario: "대충 편지는 완성했는데 수신인이 누구인지 모르겠어 ㅠㅠ 할머니가 전부터 초대하겠다고 하신 '찐친(진짜 친한 친구)'의 성함이 뭐였더라? 할머니의 메모를 찾았어!",
+        data: "📝 [할머니의 메모: 친구 전화번호]<br>- 막역지우(莫逆之友): 한삼이, 두철이, 꽃분이, 영희<br>- 초등학교 동창: 철수, 춘식이, 명철이<br>- 노인정 사람: 삼순, 경철이",
+        type: "choice",
+        question: "[문제 1] 메모에 적힌 '막역지우(莫逆之友)'의 올바른 뜻은 무엇일까?",
+        options: [
+            "① 막 사귄 친구라는 뜻으로, 삶에서 그렇게 중요하지 않은 친구를 이르는 말.",
+            "② 막 열심히 사귄 친구라는 뜻으로, 어느 정도 안면만 있는 친구를 이르는 말.",
+            "③ 막막하게 친한 친구라는 뜻으로, 친구 관계가 좋지 않은 사람을 이르는 말.",
+            "④ 서로 거스름이 없는 친구라는 뜻으로, 허물이 없이 아주 친한 친구를 이르는 말."
+        ],
+        answer: 3,
+        unlocks: ["막역지우"],
+        nextSub: {
+            data: "👵 \"할머니: 나는 내 '찐친(막역지우)'만 초대할 거란다!\"",
+            type: "choice",
+            question: "[문제 2] 그렇다면 내가 편지를 보내야 하는 사람들로 바르게 묶인 것은?",
+            options: [
+                "① 한삼이, 철수, 삼순",
+                "② 한삼이, 두철이, 꽃분이, 경철이",
+                "③ 한삼이, 두철이, 꽃분이, 영희",
+                "④ 한삼이, 삼순, 두철이, 꽃분이"
+            ],
+            answer: 2,
+            unlocks: []
+        }
+    },
+    {
+        id: 4,
+        location: "길거리 (이웃 할아버지와의 만남)",
+        scenario: "우체국에 편지를 부치러 가는 길에 이웃 할아버지를 만났어! 할아버지의 말씀을 잘 듣고 힌트를 파악해 보자.",
+        data: "👴 [이웃 할아버지]<br>\"엇! 오랜만에 보는구나. '무탈하게' 지냈느냐. 그나저나 너희 할머니께서는 지난주부터 계속 '무료하다'고 하시더니 이번 주에는 통 보이질 않네. 걱정되니 '금일(今日)' 밤까지 할머니 소식을 좀 알려주련?\"",
+        type: "choice",
+        question: "[문제 1] 할아버지 말씀에 나온 어휘와 그 의미가 연결된 것으로 적절하지 않은 것은?",
+        options: [
+            "① 무탈하게 - 병이나 사고가 없게",
+            "② 무료하다 - 공짜이다"
+        ],
+        answer: 1,
+        unlocks: ["무탈하게", "무료하다"],
+        nextSub: {
+            data: "📅 [시간 유추하기]<br>참고로 오늘은 '월요일'이야! 할아버지가 부탁하신 기한을 생각해 봐.",
+            type: "choice",
+            question: "[문제 2] 우리는 할머니의 소식을 할아버지께 언제까지 알려드려야 할까?",
+            options: ["① 월요일 밤", "② 화요일 밤", "③ 수요일 밤", "④ 목요일 밤", "⑤ 금요일 밤"],
+            answer: 0,
+            unlocks: ["금일"]
+        }
+    },
+    {
+        id: 5,
+        location: "우체국",
+        scenario: "우체국에 도착했더니 드디어 할머니의 소식을 아는 직원을 만났어! 할머니는 어디에 계신 걸까?",
+        data: "📮 [우체국 직원]<br>\"엇, 너희 할머니께서는 지난 금요일부터 '사흘' 간 친구 댁에서 쉬다가 오신다고 하셨어. 아마 오늘 오실 거야. 노인정으로 가보겠니?\"",
+        type: "choice",
+        question: "[문제 1] [O/X] 우체국 직원의 말에 따르면, 할머니께서는 '4일간' 친구 댁에 다녀오신다고 한 것이 맞을까?",
+        options: ["① O (맞다, 사흘은 4일이다)", "② X (틀리다, 사흘은 3일이다)"],
+        answer: 1,
+        unlocks: ["사흘"],
+        nextSub: null
+    }
+];
+
+let currentStageIndex = 0;
+let isSubQuestion = false;
+let selectedOption = null;
+let lives = 5;
+
+// 사전 수집 판 그리기
+function initVocabPanel() {
+    const grid = document.getElementById('vocab-grid');
+    grid.innerHTML = '';
+    Object.keys(vocabularyDB).forEach(word => {
+        const badge = document.createElement('div');
+        badge.className = 'vocab-badge';
+        badge.id = `vocab-${word}`;
+        badge.innerText = word;
+        badge.title = `${word}: 잠겨 있음`;
+        grid.appendChild(badge);
+    });
+}
+
+// 사전 데이터 업데이트 및 UI 갱신
+function updateVocabPanel() {
+    let unlockedCount = 0;
+    Object.keys(vocabularyDB).forEach(word => {
+        const badge = document.getElementById(`vocab-${word}`);
+        if (vocabularyDB[word].unlocked) {
+            badge.classList.add('unlocked');
+            badge.innerText = `${word} (${vocabularyDB[word].desc})`;
+            badge.title = `${word}: ${vocabularyDB[word].desc}`;
+            unlockedCount++;
+        }
+    });
+    document.getElementById('vocab-counter').innerText = `${unlockedCount} / 11개`;
+}
+
+// 라이프 갱신
+function updateLivesDisplay() {
+    const display = document.getElementById('lives-display');
+    let hearts = '';
+    for (let i = 0; i < 5; i++) {
+        if (i < lives) {
+            hearts += '❤️';
+        } else {
+            hearts += '🖤';
+        }
+    }
+    display.innerText = hearts;
+}
+
+// 진행바 갱신
+function updateProgressBar() {
+    const fill = document.getElementById('progress-bar');
+    const stepText = document.getElementById('progress-step-text');
+    
+    // 서브 스테이지 단계를 소수점으로 계산해서 진행률 표현
+    const totalStages = stages.length;
+    let currentProgress = currentStageIndex + (isSubQuestion ? 0.5 : 0);
+    let percentage = (currentProgress / totalStages) * 100;
+    
+    fill.style.width = `${percentage}%`;
+    stepText.innerText = `${currentStageIndex + 1}단계 / ${totalStages}단계`;
+}
+
+function renderStage() {
+    const stage = stages[currentStageIndex];
+    document.getElementById('location-tag').innerText = `📍 장소: ${stage.location}`;
+    
+    updateLivesDisplay();
+    updateProgressBar();
+
+    const container = document.getElementById('game-content');
+    selectedOption = null;
+
+    const currentQ = isSubQuestion ? stage.nextSub : stage;
+
+    let html = `
+        <div class="scenario-box">${stage.scenario}</div>
+        <div class="data-box">${currentQ.data}</div>
+        <div class="question-card">
+            <div><strong>${currentQ.question}</strong></div>
+    `;
+
+    if (currentQ.type === 'choice') {
+        html += `<ul class="options-list">`;
+        currentQ.options.forEach((opt, idx) => {
+            html += `<li class="option-item" onclick="selectOption(${idx}, this)">${opt}</li>`;
+        });
+        html += `</ul>`;
+    } else {
+        html += `<input type="text" id="short-answer" placeholder="정답 어휘를 정확하게 입력하세요">`;
+    }
+
+    html += `
+        </div>
+        <button class="btn-submit" onclick="checkAnswer()">정답 확인 🔓</button>
+        <div id="feedback-box" class="feedback"></div>
+    `;
+
+    container.innerHTML = html;
+}
+
+function selectOption(idx, element) {
+    selectedOption = idx;
+    document.querySelectorAll('.option-item').forEach(el => el.classList.remove('selected'));
+    element.classList.add('selected');
+}
+
+function checkAnswer() {
+    const stage = stages[currentStageIndex];
+    const currentQ = isSubQuestion ? stage.nextSub : stage;
+    const feedbackBox = document.getElementById('feedback-box');
+    const gameCard = document.getElementById('game-card');
+    let isCorrect = false;
+
+    if (currentQ.type === 'choice') {
+        if (selectedOption === null) {
+            alert('보기를 선택해 주세요!');
+            return;
+        }
+        isCorrect = (selectedOption === currentQ.answer);
+    } else {
+        const inputAns = document.getElementById('short-answer').value.trim();
+        isCorrect = (inputAns === currentQ.answer);
+    }
+
+    if (isCorrect) {
+        feedbackBox.className = "feedback correct";
+        feedbackBox.innerText = "🎉 정답이야! 새로운 단서를 획득하고 어휘 수집판에 기록했어!";
+        
+        // 어휘 해금 처리
+        if (currentQ.unlocks && currentQ.unlocks.length > 0) {
+            currentQ.unlocks.forEach(word => {
+                vocabularyDB[word].unlocked = true;
+            });
+            updateVocabPanel();
+        }
+
+        setTimeout(() => {
+            if (!isSubQuestion && stage.nextSub) {
+                isSubQuestion = true;
+                renderStage();
+            } else {
+                isSubQuestion = false;
+                currentStageIndex++;
+                if (currentStageIndex < stages.length) {
+                    renderStage();
+                } else {
+                    showEnding();
+                }
+            }
+        }, 1800);
+    } else {
+        // 생명 차감 및 오답 처리
+        lives--;
+        updateLivesDisplay();
+        
+        // 흔들기 애니메이션 적용
+        gameCard.classList.add('shake');
+        setTimeout(() => { gameCard.classList.remove('shake'); }, 500);
+
+        if (lives <= 0) {
+            showGameOver();
+        } else {
+            feedbackBox.className = "feedback wrong";
+            feedbackBox.innerText = `❌ 아쉽게도 오답이야... (남은 생명: ${lives}개) 어휘를 다시 차분히 생각해보자!`;
+        }
+    }
+}
+
+function showGameOver() {
+    const container = document.getElementById('game-content');
+    container.innerHTML = `
+        <div class="gameover-screen">
+            <h2>💀 게임 오버! 💀</h2>
+            <p style="font-size: 16px; line-height: 1.6; color: #4a5568;">
+                할머니를 찾기 위한 시간과 단서가 부족해 결국 방탈출에 실패했어... <br>
+                다시 처음부터 도전하며 학습한 어휘를 꼼꼼하게 되새겨 볼까?
+            </p>
+            <button class="btn-submit" style="background: var(--accent-color);" onclick="restartGame()">처음부터 다시 도전 🔄</button>
+        </div>
+    `;
+    updateProgressBar();
+}
+
+function showEnding() {
+    const container = document.getElementById('game-container');
+    container.innerHTML = `
+        <div class="ending-screen">
+            <h2>👵 미션 성공! 할머니를 무사히 모셨어! 🎂</h2>
+            <p style="font-size: 16px; line-height: 1.6;">
+                너희의 똑똑한 어휘 해석력 덕분에 할머니의 칠순 잔치(고희연) 파티 준비가 완벽해졌어! <br>
+                '댁', '별고', '평안' 안부를 묻고, '막역지우' 분들께 '금일'까지 답을 요청해서, <br>
+                '사흘' 동안 친구 집에서 잘 쉬고 돌아오신 할머니를 완벽한 파티장으로 초대했단다. <br><br>
+                <strong>👏 어휘 도감 11개를 완성하고 우등생 탈출에 성공했습니다! 👏</strong>
+            </p>
+            <button class="btn-submit" onclick="restartGame()">다시 한 번 플레이하기 🔄</button>
+        </div>
+    `;
+}
+
+function restartGame() {
+    location.reload();
+}
+
+// 게임 최초 세팅
+initVocabPanel();
+renderStage();
+</script>
+
+</body>
+</html>
